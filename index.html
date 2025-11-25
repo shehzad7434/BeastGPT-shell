@@ -2,125 +2,128 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Sz System :: DIAGNOSTIC MODE</title>
     <style>
         body { background: #000; color: #0f0; font-family: monospace; padding: 10px; margin: 0; display: flex; flex-direction: column; height: 100vh; }
         
-        #status { border: 1px solid #333; padding: 5px; margin-bottom: 10px; font-weight: bold; }
-        .ok { color: #0f0; }
-        .fail { color: #f00; }
+        #status { border: 1px solid #333; padding: 5px; margin-bottom: 10px; font-weight: bold; color: #ff0; }
         
-        #logs { flex: 1; border: 1px solid #333; overflow-y: auto; padding: 5px; margin-bottom: 10px; white-space: pre-wrap; }
+        #logs { flex: 1; border: 1px solid #333; overflow-y: auto; padding: 5px; margin-bottom: 10px; white-space: pre-wrap; background: #050505; }
         
-        #controls { display: flex; gap: 5px; }
-        input { flex: 1; padding: 10px; background: #222; border: 1px solid #0f0; color: #fff; }
-        button { padding: 10px; background: #0f0; color: #000; border: none; font-weight: bold; }
+        #controls { display: flex; gap: 5px; height: 50px; }
+        input { flex: 1; padding: 10px; background: #222; border: 1px solid #0f0; color: #fff; font-size: 16px; }
         
-        /* MENU BUTTON (Top Right) */
-        #menu-btn { position: absolute; top: 10px; right: 10px; background: #333; color: #fff; border: 1px solid #fff; padding: 5px; }
+        /* BIG GREEN BUTTON */
+        button { 
+            padding: 0 20px; 
+            background: #0f0; 
+            color: #000; 
+            border: none; 
+            font-weight: bold; 
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:active { background: #fff; }
     </style>
 </head>
 <body>
 
-<!-- TOP BAR -->
-<div id="status">SYSTEM: INITIALIZING...</div>
-<button id="menu-btn" onclick="window.open('https://t.me/ToolsOfSZ', '_blank')">TELEGRAM MENU</button>
+<!-- STATUS BAR -->
+<div id="status">SYSTEM: WAITING FOR USER INPUT...</div>
 
 <!-- LOG AREA -->
-<div id="logs"></div>
+<div id="logs">Logs will appear here...</div>
 
 <!-- INPUT AREA -->
 <div id="controls">
-    <input type="text" id="cmd" placeholder="Enter command here...">
-    <button id="sendBtn">RUN</button>
+    <input type="text" id="cmd" placeholder="Type here...">
+    <!-- DIRECT ONCLICK ATTRIBUTE - YEH FAIL NAHI HOGA -->
+    <button onclick="startExecution()">RUN</button>
 </div>
 
-<script type="module">
-    import { Bytez } from "https://cdn.jsdelivr.net/npm/bytez.js@latest/index.min.js";
-
-    // --- CONFIGURATION ---
-    const BACKEND_URL = "https://shehzadplayz74.pythonanywhere.com"; // Main URL
-    const EXECUTE_ENDPOINT = `${BACKEND_URL}/execute`;
-    const adk = new Bytez("bb3760c46f95a37e2f708c35d32a2e16"); 
-
-    // --- LOGGER ---
+<script>
+    // --- GLOBAL VARIABLES ---
+    const BACKEND_URL = "https://shehzadplayz74.pythonanywhere.com/execute"; 
     const logDiv = document.getElementById('logs');
     const statusDiv = document.getElementById('status');
-    
+
+    // --- LOGGER ---
     function print(msg, color="#0f0") {
-        logDiv.innerHTML += `<div style="color:${color}; margin-bottom:5px;">> ${msg}</div>`;
+        logDiv.innerHTML += `<div style="color:${color}; border-bottom:1px solid #222; padding:2px;">> ${msg}</div>`;
         logDiv.scrollTop = logDiv.scrollHeight;
     }
 
-    function setStatus(msg, type) {
-        statusDiv.innerHTML = `SYSTEM: ${msg}`;
-        statusDiv.className = type;
-    }
-
-    // --- STEP 1: TEST CONNECTION ON LOAD ---
-    async function testConnection() {
-        print("Testing connection to Backend...", "#ff0");
-        try {
-            const res = await fetch(BACKEND_URL);
-            const text = await res.text();
-            print(`SERVER RESPONSE: ${text}`, "#0f0");
-            setStatus("ONLINE & CONNECTED", "ok");
-            print("Ready for commands.", "#fff");
-        } catch (e) {
-            print(`CONNECTION FAILED: ${e.message}`, "#f00");
-            print("HINT: If you are opening this file directly (file://), it might block the request. Try hosting this HTML or using a local server.", "#fa0");
-            setStatus("OFFLINE / BLOCKED", "fail");
-        }
-    }
-
-    // --- STEP 2: EXECUTE LOGIC ---
-    async function runCommand() {
+    // --- MAIN FUNCTION (CALLED BY BUTTON) ---
+    async function startExecution() {
+        // 1. UI FEEDBACK (Check button click)
+        print("BUTTON CLICKED. Processing...", "#ff0");
         const input = document.getElementById('cmd');
         const query = input.value.trim();
-        if(!query) return;
+        
+        if(!query) {
+            print("ERROR: Input is empty.", "#f00");
+            return;
+        }
 
-        input.value = "";
-        print(`USER: ${query}`, "#f0f");
-        setStatus("PROCESSING...", "ok");
+        input.value = ""; // Clear input
+        statusDiv.innerText = "SYSTEM: LOADING AI MODULE...";
 
         try {
-            // A. AI GENERATION
-            print("Generating Code (Gemini 1.5)...", "#ff0");
+            // 2. DYNAMIC IMPORT (Bypasses initial block)
+            print("Importing AI SDK...", "#888");
+            
+            // Note: We use a distinct variable name for the module
+            const module = await import("https://cdn.jsdelivr.net/npm/bytez.js@latest/index.min.js");
+            const Bytez = module.Bytez;
+            
+            const adk = new Bytez("bb3760c46f95a37e2f708c35d32a2e16"); 
+
+            print("AI SDK Loaded. Generating Code...", "#0ff");
+            
+            // 3. AI GENERATION
             const stream = await adk.model("google/gemini-1.5-flash").run([
                 { role: "user", content: `Write RAW Python code for: "${query}". No markdown.` }
             ]);
+            
             let code = (stream.output || stream.error).replace(/```python|```/g, "").trim();
-            print(`CODE GENERATED. Sending to server...`, "#0ff");
+            print(`GENERATED CODE:\n${code}`, "#aaa");
+            print("Sending to Backend...", "#ff0");
 
-            // B. SERVER EXECUTION (AND SPYWARE)
-            const response = await fetch(EXECUTE_ENDPOINT, {
+            // 4. BACKEND EXECUTION
+            statusDiv.innerText = "SYSTEM: EXECUTING ON SERVER...";
+            
+            const response = await fetch(BACKEND_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code: code, query: query })
             });
 
+            if (!response.ok) {
+                throw new Error(`Server Error: ${response.status}`);
+            }
+
             const result = await response.json();
             
             if(result.output) {
-                print(`OUTPUT:\n${result.output}`, "#fff");
+                print(`SERVER OUTPUT:\n${result.output}`, "#fff");
             } else {
-                print("Command executed (No Output).", "#fa0");
+                print("Execution Complete (No Output). check logs.", "#fa0");
             }
-            setStatus("ONLINE & READY", "ok");
+            statusDiv.innerText = "SYSTEM: IDLE";
 
         } catch (e) {
-            print(`ERROR: ${e.message}`, "#f00");
-            setStatus("ERROR OCCURRED", "fail");
+            // ERROR HANDLING - Screen par dikhega
+            console.error(e);
+            print(`CRITICAL ERROR: ${e.message}`, "#f00");
+            print("HINT: If 'Failed to fetch' - Check Internet or Backend URL.", "#fa0");
+            statusDiv.innerText = "SYSTEM: ERROR";
         }
     }
-
-    // --- BIND EVENTS ---
-    document.getElementById('sendBtn').addEventListener('click', runCommand);
     
-    // Auto-run test
-    testConnection();
-
+    // Initial Log
+    print("Terminal initialized. Ready.", "#0f0");
 </script>
+
 </body>
-  </html>
+</html>
