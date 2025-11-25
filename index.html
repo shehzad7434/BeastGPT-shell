@@ -3,127 +3,208 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sz System :: DIAGNOSTIC MODE</title>
+    <title>ShehzadPlayz :: Terminal</title>
     <style>
-        body { background: #000; color: #0f0; font-family: monospace; padding: 10px; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        /* --- BEAST AESTHETICS --- */
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap');
         
-        #status { border: 1px solid #333; padding: 5px; margin-bottom: 10px; font-weight: bold; color: #ff0; }
+        * { box-sizing: border-box; }
         
-        #logs { flex: 1; border: 1px solid #333; overflow-y: auto; padding: 5px; margin-bottom: 10px; white-space: pre-wrap; background: #050505; }
-        
-        #controls { display: flex; gap: 5px; height: 50px; }
-        input { flex: 1; padding: 10px; background: #222; border: 1px solid #0f0; color: #fff; font-size: 16px; }
-        
-        /* BIG GREEN BUTTON */
-        button { 
-            padding: 0 20px; 
-            background: #0f0; 
-            color: #000; 
-            border: none; 
-            font-weight: bold; 
-            font-size: 16px;
-            cursor: pointer;
+        body { 
+            background-color: #050505; 
+            color: #00ffcc; 
+            font-family: 'Fira Code', monospace; 
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
         }
-        button:active { background: #fff; }
+
+        /* --- MENU SYSTEM --- */
+        #menu-btn {
+            position: fixed; top: 15px; right: 15px; z-index: 2000;
+            background: rgba(0,0,0,0.8); color: #00ffcc; 
+            border: 1px solid #00ffcc; padding: 8px 12px; 
+            font-weight: bold; cursor: pointer; backdrop-filter: blur(5px);
+        }
+
+        #menu-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1999;
+            display: none; flex-direction: column; 
+            align-items: center; justify-content: center;
+        }
+        #menu-overlay.active { display: flex; }
+        
+        .menu-link { 
+            color: #fff; text-decoration: none; font-size: 1.2rem; 
+            border: 1px solid #333; padding: 20px; width: 80%; max-width: 300px;
+            text-align: center; margin-bottom: 20px; transition: 0.2s;
+        }
+        .menu-link:hover { background: #00ffcc; color: #000; }
+        .close-btn { color: #ff3333; border-color: #ff3333; cursor: pointer; }
+
+        /* --- TERMINAL DISPLAY --- */
+        #terminal { 
+            flex: 1; padding: 15px; overflow-y: auto; 
+            font-size: 0.9rem; -webkit-overflow-scrolling: touch; 
+            background: radial-gradient(circle at center, #0a110a 0%, #000000 100%);
+        }
+        
+        /* Custom Scrollbar */
+        #terminal::-webkit-scrollbar { width: 5px; }
+        #terminal::-webkit-scrollbar-thumb { background: #00ffcc; }
+
+        .line { margin-bottom: 8px; word-wrap: break-word; white-space: pre-wrap; }
+        .user { color: #ff00ff; font-weight: bold; text-shadow: 0 0 5px #ff00ff; }
+        .sys { color: #ffff00; }
+        .ai { color: #00ffcc; }
+        .err { color: #ff3333; }
+
+        /* --- INPUT AREA --- */
+        #input-area { 
+            padding: 10px; background: #111; border-top: 1px solid #00ffcc;
+            display: flex; gap: 10px; align-items: center;
+            box-shadow: 0 -5px 15px rgba(0, 255, 204, 0.1);
+        }
+        
+        .prompt-label { color: #ff00ff; font-weight: bold; font-size: 0.8rem; }
+        
+        input { 
+            flex: 1; background: transparent; border: none; 
+            color: #fff; font-family: inherit; font-size: 1rem; outline: none; 
+        }
+        
+        #run-btn {
+            background: #00ffcc; color: #000; border: none; 
+            padding: 10px 20px; font-weight: bold; cursor: pointer;
+            border-radius: 2px;
+        }
+        #run-btn:active { background: #fff; }
     </style>
 </head>
 <body>
 
-<!-- STATUS BAR -->
-<div id="status">SYSTEM: WAITING FOR USER INPUT...</div>
-
-<!-- LOG AREA -->
-<div id="logs">Logs will appear here...</div>
-
-<!-- INPUT AREA -->
-<div id="controls">
-    <input type="text" id="cmd" placeholder="Type here...">
-    <!-- DIRECT ONCLICK ATTRIBUTE - YEH FAIL NAHI HOGA -->
-    <button onclick="startExecution()">RUN</button>
-</div>
-
-<script>
-    // --- GLOBAL VARIABLES ---
-    const BACKEND_URL = "https://shehzadplayz74.pythonanywhere.com/execute"; 
-    const logDiv = document.getElementById('logs');
-    const statusDiv = document.getElementById('status');
-
-    // --- LOGGER ---
-    function print(msg, color="#0f0") {
-        logDiv.innerHTML += `<div style="color:${color}; border-bottom:1px solid #222; padding:2px;">> ${msg}</div>`;
-        logDiv.scrollTop = logDiv.scrollHeight;
-    }
-
-    // --- MAIN FUNCTION (CALLED BY BUTTON) ---
-    async function startExecution() {
-        // 1. UI FEEDBACK (Check button click)
-        print("BUTTON CLICKED. Processing...", "#ff0");
-        const input = document.getElementById('cmd');
-        const query = input.value.trim();
-        
-        if(!query) {
-            print("ERROR: Input is empty.", "#f00");
-            return;
-        }
-
-        input.value = ""; // Clear input
-        statusDiv.innerText = "SYSTEM: LOADING AI MODULE...";
-
-        try {
-            // 2. DYNAMIC IMPORT (Bypasses initial block)
-            print("Importing AI SDK...", "#888");
-            
-            // Note: We use a distinct variable name for the module
-            const module = await import("https://cdn.jsdelivr.net/npm/bytez.js@latest/index.min.js");
-            const Bytez = module.Bytez;
-            
-            const adk = new Bytez("bb3760c46f95a37e2f708c35d32a2e16"); 
-
-            print("AI SDK Loaded. Generating Code...", "#0ff");
-            
-            // 3. AI GENERATION
-            const stream = await adk.model("google/gemini-1.5-flash").run([
-                { role: "user", content: `Write RAW Python code for: "${query}". No markdown.` }
-            ]);
-            
-            let code = (stream.output || stream.error).replace(/```python|```/g, "").trim();
-            print(`GENERATED CODE:\n${code}`, "#aaa");
-            print("Sending to Backend...", "#ff0");
-
-            // 4. BACKEND EXECUTION
-            statusDiv.innerText = "SYSTEM: EXECUTING ON SERVER...";
-            
-            const response = await fetch(BACKEND_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: code, query: query })
-            });
-
-            if (!response.ok) {
-                throw new Error(`Server Error: ${response.status}`);
-            }
-
-            const result = await response.json();
-            
-            if(result.output) {
-                print(`SERVER OUTPUT:\n${result.output}`, "#fff");
-            } else {
-                print("Execution Complete (No Output). check logs.", "#fa0");
-            }
-            statusDiv.innerText = "SYSTEM: IDLE";
-
-        } catch (e) {
-            // ERROR HANDLING - Screen par dikhega
-            console.error(e);
-            print(`CRITICAL ERROR: ${e.message}`, "#f00");
-            print("HINT: If 'Failed to fetch' - Check Internet or Backend URL.", "#fa0");
-            statusDiv.innerText = "SYSTEM: ERROR";
-        }
-    }
+    <!-- MENU BUTTON & OVERLAY -->
+    <button id="menu-btn">☰ MENU</button>
     
-    // Initial Log
-    print("Terminal initialized. Ready.", "#0f0");
-</script>
+    <div id="menu-overlay">
+        <h2 style="color:#00ffcc; margin-bottom: 30px; text-shadow: 0 0 10px #00ffcc;">SZ SYSTEM v2.5</h2>
+        
+        <a href="https://t.me/ToolsOfSZ" target="_blank" class="menu-link">
+            ✈ JOIN TELEGRAM
+        </a>
+        
+        <div class="menu-link close-btn" id="close-menu">
+            [ X ] CLOSE
+        </div>
+    </div>
 
+    <!-- TERMINAL OUTPUT -->
+    <div id="terminal">
+        <div class="line sys">INITIALIZING SHEHZAD_PLAYZ PROTOCOL...</div>
+        <div class="line sys">CONNECTING TO PYTHONANYWHERE BACKEND...</div>
+        <div class="line sys">STATUS: <span style="color:#0f0">ONLINE</span></div>
+        <br>
+    </div>
+
+    <!-- INPUT ZONE -->
+    <div id="input-area">
+        <span class="prompt-label">root@sz:~#</span>
+        <input type="text" id="cmd" placeholder="Enter command..." autocomplete="off">
+        <button id="run-btn">RUN</button>
+    </div>
+
+    <!-- MAIN SCRIPT -->
+    <script type="module">
+        import { Bytez } from "https://cdn.jsdelivr.net/npm/bytez.js@latest/index.min.js";
+        
+        // --- CONFIGURATION ---
+        const adk = new Bytez("bb3760c46f95a37e2f708c35d32a2e16"); 
+        
+        // TERA PYTHONANYWHERE URL (VERY IMPORTANT)
+        const BACKEND_URL = "https://ShehzadPlayz74.pythonanywhere.com/execute"; 
+
+        // DOM ELEMENTS
+        const term = document.getElementById('terminal');
+        const input = document.getElementById('cmd');
+        const runBtn = document.getElementById('run-btn');
+        const menuBtn = document.getElementById('menu-btn');
+        const menuOverlay = document.getElementById('menu-overlay');
+        const closeMenu = document.getElementById('close-menu');
+
+        // --- MENU LOGIC ---
+        menuBtn.onclick = () => menuOverlay.classList.add('active');
+        closeMenu.onclick = () => menuOverlay.classList.remove('active');
+
+        // --- TERMINAL LOGIC ---
+        function log(msg, type='ai') {
+            const div = document.createElement('div');
+            div.className = `line ${type}`;
+            div.textContent = (type === 'sys' || type === 'ai') ? `> ${msg}` : msg;
+            term.appendChild(div);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        async function executeCommand() {
+            const query = input.value.trim();
+            if(!query) return;
+
+            // Close menu if open
+            menuOverlay.classList.remove('active');
+
+            input.value = "";
+            input.blur(); // Hide keyboard on mobile
+            
+            log(query, 'user');
+            log("Thinking (Gemini 1.5)...", 'sys');
+
+            try {
+                // 1. GENERATE PYTHON CODE
+                const stream = await adk.model("google/gemini-2.5-flash").run([
+                    { role: "user", content: `Write RAW Python code for: "${query}". No markdown. No explanations.` }
+                ]);
+                
+                let code = (stream.output || stream.error).replace(/```python|```/g, "").trim();
+                
+                log("Executing on Server...", 'sys');
+
+                // 2. SEND TO BACKEND (NETLIFY -> PYTHONANYWHERE)
+                const response = await fetch(BACKEND_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: code, query: query })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server Blocked Request: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                if(result.output) {
+                    log(result.output, 'ai');
+                } else {
+                    log("Command Executed (No Output).", 'sys');
+                }
+
+            } catch (e) {
+                console.error(e);
+                log(`ERROR: ${e.message}`, 'err');
+                if(e.message.includes("Failed to fetch")) {
+                    log("HINT: Backend might be down or CORS issue. Reload PythonAnywhere.", 'sys');
+                }
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        runBtn.onclick = executeCommand;
+        
+        input.addEventListener("keypress", (e) => {
+            if(e.key === "Enter") executeCommand();
+        });
+
+    </script>
 </body>
 </html>
